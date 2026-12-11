@@ -12,7 +12,7 @@ from ayewo.masking import contains_card_data, luhn_valid, mask, mask_pan
         ("19 digit 5061000000000000007", "19 digit 506100*********0007"),
     ],
 )
-def test_pans_masked(raw, expected):
+def test_check_that_pans_in_logs_keep_only_the_bin_and_last_four(raw, expected):
     assert mask(raw).text == expected
 
 
@@ -25,20 +25,20 @@ def test_pans_masked(raw, expected):
         "id 4111111111111111111111",  # too long to be a PAN
     ],
 )
-def test_non_card_numbers_untouched(safe):
+def test_check_that_stans_rrns_and_other_numbers_are_left_untouched(safe):
     result = mask(safe)
     assert result.text == safe
     assert result.total == 0
 
 
-def test_track2_both_separators():
+def test_check_that_track_2_data_is_masked_with_either_separator():
     assert mask("t2=4111111111111111=2812201123").text == "t2=411111******1111=**********"
     result = mask("track2=5555555555554444D2812201")
     assert result.text == "track2=555555******4444D*******"
     assert result.track2 == 1 and result.pans == 0
 
 
-def test_pin_block_and_cvv():
+def test_check_that_pin_blocks_and_cvvs_are_fully_masked():
     result = mask("PIN block: 0A1B2C3D4E5F6071 field52=FFFFFFFFFFFFFFFF cvv2=123 CVC: 9876")
     assert "0A1B2C3D4E5F6071" not in result.text
     assert "field52=****************" in result.text
@@ -46,7 +46,7 @@ def test_pin_block_and_cvv():
     assert result.pin_blocks == 2 and result.cvvs == 2
 
 
-def test_helpers():
+def test_check_that_the_luhn_mask_and_card_data_helpers_give_correct_results():
     assert luhn_valid("4111111111111111")
     assert not luhn_valid("4111111111111112")
     assert mask_pan("5555555555554444") == "555555******4444"

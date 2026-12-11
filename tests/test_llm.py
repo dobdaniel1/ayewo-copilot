@@ -44,7 +44,7 @@ def case(rid):
     )
 
 
-def test_design_request_shape_and_masking():
+def test_check_that_a_claude_design_request_is_masked_and_drops_unknown_requirements():
     reply = TestDesign(
         test_cases=[case("REQ-001"), case("REQ-404")],
         gaps=[Gap(requirement_id="REQ-404", kind="ambiguous", issue="i", suggestion="s")],
@@ -75,7 +75,7 @@ def finding(evidence):
     )
 
 
-def test_triage_keeps_only_real_evidence():
+def test_check_that_claude_triage_keeps_only_evidence_found_in_the_log():
     masked = mask(LOG).text
     reply = Triage(
         findings=[
@@ -97,14 +97,14 @@ def test_triage_keeps_only_real_evidence():
     assert result.findings[1].evidence == [] and result.findings[1].confidence == "low"
 
 
-def test_refuses_unmasked_baseline():
+def test_check_that_an_unmasked_baseline_is_never_sent_to_claude():
     eng, messages = engine(parsed=None)
     with pytest.raises(AyewoError, match="unmasked"):
         eng.design_tests(REQS, design_tests(REQS))
     assert messages.calls == []
 
 
-def test_refuses_to_send_unmasked_card_data():
+def test_check_that_unmasked_card_data_is_never_sent_to_claude():
     eng, messages = engine(parsed=None)
     with pytest.raises(AyewoError, match="unmasked"):
         eng.triage("pan=4111111111111111", Triage(findings=[], defect_summary=""))
@@ -119,7 +119,9 @@ def test_refuses_to_send_unmasked_card_data():
         ("end_turn", None, "structured"),
     ],
 )
-def test_bad_stops(stop_reason, parsed, message):
+def test_check_that_a_refusal_or_cut_off_reply_from_claude_gives_a_clear_error(
+    stop_reason, parsed, message
+):
     eng, _ = engine(parsed=parsed, stop_reason=stop_reason)
     with pytest.raises(AyewoError, match=message):
         eng.triage(LOG, Triage(findings=[], defect_summary=""))
@@ -141,12 +143,12 @@ def status_error(cls, code):
         (status_error(anthropic.InternalServerError, 500), "error 500"),
     ],
 )
-def test_api_errors_become_friendly(error, message):
+def test_check_that_api_errors_become_messages_that_say_what_to_do(error, message):
     eng, _ = engine(error=error)
     with pytest.raises(AyewoError, match=message):
         eng.design_tests(REQS[:0], TestDesign(test_cases=[], gaps=[]))
 
 
-def test_default_client_is_constructed(monkeypatch):
+def test_check_that_the_claude_engine_builds_a_default_client(monkeypatch):
     monkeypatch.setattr(anthropic, "Anthropic", lambda: "client")
     assert ClaudeEngine().client == "client"

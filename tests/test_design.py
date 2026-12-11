@@ -12,7 +12,7 @@ def titles(design, kind):
     return [t.title for t in design.test_cases if t.type == kind]
 
 
-def test_every_requirement_gets_a_positive_case():
+def test_check_that_every_requirement_gets_a_positive_case():
     design = design_tests(
         [req("The system shall export reports.", f"REQ-00{i}") for i in range(1, 4)]
     )
@@ -24,7 +24,7 @@ def test_every_requirement_gets_a_positive_case():
     assert [t.id for t in design.test_cases] == ["TC-001", "TC-002", "TC-003"]
 
 
-def test_between_range_boundaries_with_decimals():
+def test_check_that_a_between_range_gets_boundary_cases_with_decimals():
     design = design_tests([req("Amounts must be between 1.00 and 5,000.00 NGN.")])
     assert titles(design, "boundary") == [
         "Boundary just below minimum: 0.99",
@@ -60,25 +60,25 @@ def test_between_range_boundaries_with_decimals():
         ),
     ],
 )
-def test_single_sided_and_length_limits(text, expected):
+def test_check_that_single_sided_and_length_limits_get_boundary_cases(text, expected):
     found = titles(design_tests([req(text)]), "boundary")
     for title in expected:
         assert title in found
 
 
-def test_timing_limit():
+def test_check_that_a_timing_limit_gets_a_boundary_case_at_the_limit():
     design = design_tests([req("The host must respond within 30 seconds.")])
     assert "Timing at the 30 seconds limit" in titles(design, "boundary")
 
 
-def test_negative_and_security_cases():
+def test_check_that_a_must_not_rule_gets_negative_and_high_priority_security_cases():
     design = design_tests([req("The switch must not log the PIN block.")])
     kinds = {t.type for t in design.test_cases}
     assert {"positive", "negative", "security"} <= kinds
     assert next(t for t in design.test_cases if t.type == "security").priority == "high"
 
 
-def test_plain_requirement_gets_only_positive():
+def test_check_that_a_plain_requirement_gets_only_a_positive_case():
     design = design_tests([req("The dashboard shall show the company logo.")])
     assert [t.type for t in design.test_cases] == ["positive"]
 
@@ -94,17 +94,17 @@ def test_plain_requirement_gets_only_positive():
         ("Users should get an email.", "ambiguous", "should"),
     ],
 )
-def test_gap_detection(text, kind, fragment):
+def test_check_that_vague_or_incomplete_requirements_are_reported_as_gaps(text, kind, fragment):
     gaps = find_gaps([req(text)])
     assert any(g.kind == kind and fragment in g.issue for g in gaps), gaps
 
 
-def test_fast_not_double_reported():
+def test_check_that_a_vague_word_like_fast_is_reported_only_once():
     gaps = find_gaps([req("Search must be fast.")])
     assert [g.kind for g in gaps] == ["missing_acceptance_criteria"]
 
 
-def test_clear_requirements_have_no_gaps():
+def test_check_that_clear_measurable_requirements_report_no_gaps():
     gaps = find_gaps(
         [
             req("The switch must never log the full PAN."),
